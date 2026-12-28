@@ -2,10 +2,10 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from sqlalchemy.orm import Session
-from auth import hash_password, verify_password, create_access_token,get_current_user
+from auth import get_current_user
 from fastapi.security import OAuth2PasswordRequestForm
 from repositories import expense_repository, user_repository
-from services import expense_service
+from services import auth_service, expense_service
 
 import models
 import schemas
@@ -62,27 +62,11 @@ def delete_expense(expense_id: int, db: Session = Depends(get_db),
 
 @app.post("/auth/register", response_model=schemas.UserOut, status_code=201)
 def register(data: schemas.UserCreate, db: Session = Depends(get_db)):
-    existing = user_repository.get_by_email(db, data.email)
-    if existing:
-        raise HTTPException(status_code=409, detail="Email already exists")
-
-    user = models.User(
-        name=data.name,
-        email=data.email,
-        hashed_password=hash_password(data.password),
-    )
-    
-    return user_repository.create(db, user)
+    return auth_service.register(db, data)
 
 @app.post("/auth/login", response_model=schemas.Token)
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    user = user_repository.get_by_email(db, form.username)
-
-    if user is None or not verify_password(form.password,user.hashed_password):
-        raise HTTPException(status_code=401, detail="Wrong email or password")
-
-    token = create_access_token(user.id)
-    return {"access_token": token, "token_type": "bearer"}
+    return auth_service.login(db, form.username, form.password)
 
 @app.get("/auth/me", response_model=schemas.UserOut)
 def me(current_user: models.User = Depends(get_current_user)):
