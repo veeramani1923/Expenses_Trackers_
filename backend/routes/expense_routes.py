@@ -1,0 +1,46 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+import models
+import schemas
+from auth import get_current_user
+from database import get_db
+from services import expense_service
+
+router = APIRouter()
+
+
+@router.post("/expenses", response_model=schemas.ExpenseOut, status_code=201)
+def add_expense(data: schemas.ExpenseIn, db: Session = Depends(get_db),
+                current_user: models.User = Depends(get_current_user)):
+    return expense_service.add_expense(db, data, current_user.id)
+
+
+@router.get("/expenses", response_model=list[schemas.ExpenseOut])
+def list_expenses(category: schemas.Category | None = None, db: Session = Depends(get_db),
+                  current_user: models.User = Depends(get_current_user)):
+    return expense_service.list_expenses(db, current_user.id, category)
+
+
+# Must stay ABOVE /expenses/{expense_id}
+@router.get("/expenses/summary")
+def summary(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+    return expense_service.summary(db, current_user.id)
+
+
+@router.get("/expenses/{expense_id}", response_model=schemas.ExpenseOut)
+def get_expense(expense_id: int, db: Session = Depends(get_db),
+                current_user: models.User = Depends(get_current_user)):
+    return expense_service.find_expense(db, expense_id, current_user.id)
+
+
+@router.put("/expenses/{expense_id}", response_model=schemas.ExpenseOut)
+def update_expense(expense_id: int, data: schemas.ExpenseIn, db: Session = Depends(get_db),
+                   current_user: models.User = Depends(get_current_user)):
+    return expense_service.update_expense(db, expense_id, data, current_user.id)
+
+
+@router.delete("/expenses/{expense_id}")
+def delete_expense(expense_id: int, db: Session = Depends(get_db),
+                   current_user: models.User = Depends(get_current_user)):
+    return expense_service.delete_expense(db, expense_id, current_user.id)
