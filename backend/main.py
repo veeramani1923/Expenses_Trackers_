@@ -1,10 +1,11 @@
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import func
+
 from sqlalchemy.orm import Session
 from auth import hash_password, verify_password, create_access_token,get_current_user
 from fastapi.security import OAuth2PasswordRequestForm
 from repositories import expense_repository, user_repository
+from services import expense_service
 
 import models
 import schemas
@@ -19,13 +20,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-def find_expense(expense_id: int,User_id: int, db: Session):
-    expense = expense_repository.get_by_id(db, expense_id)
-    if expense is None or expense.user_id != User_id:
-        raise HTTPException(status_code=404, detail="Expense not found")
-    return expense
 
 
 @app.post("/expenses", response_model=schemas.ExpenseOut, status_code=201)
@@ -48,13 +42,12 @@ def summary(db: Session = Depends(get_db),current_user: models.User = Depends(ge
 
 @app.get("/expenses/{expense_id}", response_model=schemas.ExpenseOut)
 def get_expense(expense_id: int, db: Session = Depends(get_db),current_user: models.User = Depends(get_current_user)):
-    return find_expense(expense_id,current_user.id, db)
-
+    return expense_service.find_expense(db, expense_id, current_user.id)
 
 @app.put("/expenses/{expense_id}", response_model=schemas.ExpenseOut)
 def update_expense(expense_id: int, data: schemas.ExpenseIn, db: Session = Depends(get_db),
                 current_user: models.User = Depends(get_current_user)):
-    expense = find_expense(expense_id, current_user.id, db)
+    expense = expense_service.find_expense(db, expense_id, current_user.id)
     for field, value in data.model_dump().items():
         setattr(expense, field, value)
     return expense_repository.update(db, expense)
@@ -62,7 +55,7 @@ def update_expense(expense_id: int, data: schemas.ExpenseIn, db: Session = Depen
 @app.delete("/expenses/{expense_id}")
 def delete_expense(expense_id: int, db: Session = Depends(get_db),
                 current_user: models.User = Depends(get_current_user)):
-    expense = find_expense(expense_id, current_user.id, db)
+    expense = expense_service.find_expense(db, expense_id, current_user.id)
     expense_repository.delete(db, expense)
     return {"message": "Expense deleted"}
 
