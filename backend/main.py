@@ -4,6 +4,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from auth import hash_password, verify_password, create_access_token,get_current_user
 from fastapi.security import OAuth2PasswordRequestForm
+from repositories import expense_repository, user_repository
 
 import models
 import schemas
@@ -21,7 +22,7 @@ app.add_middleware(
 
 
 def find_expense(expense_id: int,User_id: int, db: Session):
-    expense = db.get(models.Expense, expense_id)
+    expense = expense_repository.get_by_id(db, expense_id)
     if expense is None or expense.user_id != User_id:
         raise HTTPException(status_code=404, detail="Expense not found")
     return expense
@@ -81,7 +82,7 @@ def delete_expense(expense_id: int, db: Session = Depends(get_db),
 
 @app.post("/auth/register", response_model=schemas.UserOut, status_code=201)
 def register(data: schemas.UserCreate, db: Session = Depends(get_db)):
-    existing = db.query(models.User).filter(models.User.email == data.email).first()
+    existing = user_repository.get_by_email(db, data.email)
     if existing:
         raise HTTPException(status_code=409, detail="Email already exists")
 
@@ -90,14 +91,12 @@ def register(data: schemas.UserCreate, db: Session = Depends(get_db)):
         email=data.email,
         hashed_password=hash_password(data.password),
     )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    return user
+    
+    return user_repository.create(db, user)
 
 @app.post("/auth/login", response_model=schemas.Token)
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    user = db.query(models.User).filter(models.User.email == form.username).first()
+    user = user_repository.get_by_email(db, form.username)
 
     if user is None or not verify_password(form.password,user.hashed_password):
         raise HTTPException(status_code=401, detail="Wrong email or password")
