@@ -32,27 +32,17 @@ def find_expense(expense_id: int,User_id: int, db: Session):
 def add_expense(data: schemas.ExpenseIn, db: Session = Depends(get_db),
                 current_user: models.User = Depends(get_current_user)):   # maathram 1
     expense = models.Expense(**data.model_dump(), user_id=current_user.id)         # maathram 2
-    db.add(expense)
-    db.commit()
-    db.refresh(expense)
-    return expense
-
+    return expense_repository.create(db, expense)
 
 @app.get("/expenses", response_model=list[schemas.ExpenseOut])
 def list_expenses(category: schemas.Category | None = None, db: Session = Depends(get_db),
-                  current_user: models.User = Depends(get_current_user)):
-
-    query = db.query(models.Expense).filter(models.Expense.user_id == current_user.id)
-    if category:
-        query = query.filter(models.Expense.category == category)
-    return query.order_by(models.Expense.expense_date.desc()).all()
-
+                current_user: models.User = Depends(get_current_user)):
+    return expense_repository.list_by_user(db, current_user.id, category)
 
 # Must stay ABOVE /expenses/{expense_id}
 @app.get("/expenses/summary")
 def summary(db: Session = Depends(get_db),current_user: models.User = Depends(get_current_user)):
-    rows = (db.query(models.Expense.category, func.sum(models.Expense.amount)).filter(models.Expense.user_id == current_user.id)
-            .group_by(models.Expense.category).all())
+    rows = expense_repository.summary_by_user(db, current_user.id)
     return {category: round(total, 2) for category, total in rows}
 
 
@@ -63,20 +53,17 @@ def get_expense(expense_id: int, db: Session = Depends(get_db),current_user: mod
 
 @app.put("/expenses/{expense_id}", response_model=schemas.ExpenseOut)
 def update_expense(expense_id: int, data: schemas.ExpenseIn, db: Session = Depends(get_db),
-                   current_user: models.User = Depends(get_current_user)):
+                current_user: models.User = Depends(get_current_user)):
     expense = find_expense(expense_id, current_user.id, db)
     for field, value in data.model_dump().items():
         setattr(expense, field, value)
-    db.commit()
-    db.refresh(expense)
-    return expense
-
+    return expense_repository.update(db, expense)
 
 @app.delete("/expenses/{expense_id}")
 def delete_expense(expense_id: int, db: Session = Depends(get_db),
-                   current_user: models.User = Depends(get_current_user)):
-    db.delete(find_expense(expense_id, current_user.id, db))
-    db.commit()
+                current_user: models.User = Depends(get_current_user)):
+    expense = find_expense(expense_id, current_user.id, db)
+    expense_repository.delete(db, expense)
     return {"message": "Expense deleted"}
 
 
@@ -107,4 +94,3 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
 @app.get("/auth/me", response_model=schemas.UserOut)
 def me(current_user: models.User = Depends(get_current_user)):
     return current_user
-

@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-
+from sqlalchemy import func
 import models
 
 
@@ -12,3 +12,26 @@ def list_by_user(db: Session, user_id: int, category: str | None):
     if category:
         query = query.filter(models.Expense.category == category)
     return query.order_by(models.Expense.expense_date.desc()).all()
+
+def create(db: Session, expense: models.Expense):
+    db.add(expense)
+    db.commit()
+    db.refresh(expense)
+    return expense
+
+
+def update(db: Session, expense: models.Expense):
+    db.commit()
+    db.refresh(expense)
+    return expense
+
+
+def delete(db: Session, expense: models.Expense):
+    db.delete(expense)
+    db.commit()
+
+
+def summary_by_user(db: Session, user_id: int):
+    return (db.query(models.Expense.category, func.sum(models.Expense.amount))
+            .filter(models.Expense.user_id == user_id)
+            .group_by(models.Expense.category).all())
