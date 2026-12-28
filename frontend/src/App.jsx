@@ -1,100 +1,180 @@
 import { useEffect, useState } from "react";
+import * as api from "./api";
 
-const API = "http://127.0.0.1:8000/expenses";
-const CATEGORIES = ["Food", "Travel", "Bills", "Other"];
-const EMPTY = { title: "", amount: "", category: "Food", expense_date: "" };
-
-async function request(url, options) {
-  const res = await fetch(url, options);
-  const data = await res.json();
-  if (!res.ok) {
-    const d = data.detail;
-    throw new Error(Array.isArray(d) ? d.map((e) => `${e.loc.at(-1)}: ${e.msg}`).join(", ") : d);
-  }
-  return data;
-}
+// schemas.py-la irukkura Category values-ku exact-a match pannunga
+const CATEGORIES = ["Food", "Travel", "Bills", "Shopping", "Other"];
+const EMPTY = { title: "", amount: "", category: CATEGORIES[0], expense_date: "" };
 
 export default function App() {
+  const [user, setUser] = useState(null);
+  const [isRegister, setIsRegister] = useState(false);
+  const [auth, setAuth] = useState({ name: "", email: "", password: "" });
   const [expenses, setExpenses] = useState([]);
-  const [totals, setTotals] = useState({});
+  const [summary, setSummary] = useState({});
   const [filter, setFilter] = useState("");
   const [form, setForm] = useState(EMPTY);
   const [editId, setEditId] = useState(null);
   const [error, setError] = useState("");
 
+  // error handling ore edathula
+  async function run(action) {
+    setError("");
+    try {
+      await action();
+    } catch (err) {
+      setError(err.message);
+      if (!localStorage.getItem("token")) setUser(null);
+    }
+  }
+
   async function load() {
-    try {
-      setExpenses(await request(filter ? `${API}?category=${filter}` : API));
-      setTotals(await request(`${API}/summary`));
-    } catch (e) { setError(e.message); }
+    setExpenses(await api.getExpenses(filter));
+    setSummary(await api.getSummary());
   }
-  useEffect(() => { load(); }, [filter]);
 
-  function reset() { setForm(EMPTY); setEditId(null); }
-  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  useEffect(() => {
+    if (localStorage.getItem("token")) run(async () => setUser(await api.getMe()));
+  }, []);
 
-  async function save(e) {
+  useEffect(() => {
+    if (user) run(load);
+  }, [user, filter]);
+
+  function handleAuth(e) {
     e.preventDefault();
-    setError("");
-    try {
-      await request(editId ? `${API}/${editId}` : API, {
-        method: editId ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, amount: Number(form.amount) }),
-      });
-      reset();
-      load();
-    } catch (err) { setError(err.message); }
+    run(async () => {
+      if (isRegister) await api.register(auth);
+      await api.login(auth.email, auth.password);
+      setUser(await api.getMe());
+      setAuth({ name: "", email: "", password: "" });
+    });
   }
 
-  async function remove(id) {
-    setError("");
-    try {
-      await request(`${API}/${id}`, { method: "DELETE" });
-      if (id === editId) reset();
-      load();
-    } catch (err) { setError(err.message); }
+  function handleSave(e) {
+    e.preventDefault();
+    run(async () => {
+      const body = { ...form, amount: Number(form.amount) };
+      if (editId) await api.updateExpense(editId, body);
+      else await api.addExpense(body);
+      setForm(EMPTY);
+      setEditId(null);
+      await load();
+    });
+  }
+
+  function handleDelete(id) {
+  if (!window.confirm("Delete this expense?")) return;
+  run(async () => {
+    await api.deleteExpense(id);
+    if (id === editId) {
+      setEditId(null);
+      setForm(EMPTY);
+    }
+    await load();
+  });
+}
+
+  function startEdit({ id, title, amount, category, expense_date }) {
+    setEditId(id);
+    setForm({ title, amount, category, expense_date });
+  }
+
+  function handleLogout() {
+    api.logout();
+    setUser(null);
+    setExpenses([]);
+    setSummary({});
+    setForm(EMPTY);
+    setEditId(null);
+    setFilter("");
+  }
+
+  const bind = (state, setState, key) => ({
+    value: state[key],
+    onChange: (e) => setState({ ...state, [key]: e.target.value }),
+    required: true,
+  });
+
+  const total = Object.values(summary).reduce((a, b) => a + b, 0);
+
+  if (!user) {
+    return (
+      <div className="wrap">
+        <h1>Expense Tracker</h1>
+        <form className="box row" onSubmit={handleAuth}>
+          {isRegister && <input placeholder="Name" {...bind(auth, setAuth, "name")} />}
+          <input type="email" placeholder="Email" {...bind(auth, setAuth, "email")} />
+          <input type="password" placeholder="Password" {...bind(auth, setAuth, "password")} />
+          <button>{isRegister ? "Create account" : "Log in"}</button>
+        </form>
+        <button className="plain" onClick={() => { setIsRegister(!isRegister); setError(""); }}>
+          {isRegister ? "I already have an account" : "Create a new account"}
+        </button>
+        {error && <p className="error">{error}</p>}
+      </div>
+    );
   }
 
   return (
-    <main>
-      <h1>Expense Tracker</h1>
-      <form onSubmit={save}>
-        <input name="title" placeholder="Title" value={form.title} onChange={change} />
-        <input name="amount" type="number" step="0.01" placeholder="Amount" value={form.amount} onChange={change} />
-        <select name="category" value={form.category} onChange={change}>
+    <div className="wrap">
+      <div className="head">
+        <h1>Hi, {user.name}</h1>
+        <button className="plain" onClick={handleLogout}>Log out</button>
+      </div>
+
+      <div className="box">
+        <p className="total">₹{total.toFixed(2)}</p>
+        <div className="row">
+          {Object.entries(summary).map(([name, value]) => (
+            <span key={name}>{name}: ₹{value}</span>
+          ))}
+        </div>
+      </div>
+
+      <form className="box row" onSubmit={handleSave}>
+        <input placeholder="Title" {...bind(form, setForm, "title")} />
+        <input type="number" min="0.01" step="0.01" placeholder="Amount" {...bind(form, setForm, "amount")} />
+        <select {...bind(form, setForm, "category")}>
           {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
         </select>
-        <input name="expense_date" type="date" value={form.expense_date} onChange={change} />
-        <button>{editId ? "Update" : "Save"}</button>
-        {editId && <button type="button" onClick={reset}>Cancel</button>}
+        <input type="date" {...bind(form, setForm, "expense_date")} />
+        <button>{editId ? "Save changes" : "Add expense"}</button>
+        {editId && (
+          <button type="button" className="plain" onClick={() => { setEditId(null); setForm(EMPTY); }}>
+            Cancel
+          </button>
+        )}
       </form>
+
       {error && <p className="error">{error}</p>}
 
-      <label>Category filter{" "}
-        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="">All</option>
-          {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-        </select>
-      </label>
+      <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+        <option value="">All categories</option>
+        {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+      </select>
 
-      <table>
-        <thead><tr><th>Title</th><th>Amount</th><th>Category</th><th>Date</th><th>Actions</th></tr></thead>
-        <tbody>
-          {expenses.map((x) => (
-            <tr key={x.id}>
-              <td>{x.title}</td><td>{x.amount.toFixed(2)}</td><td>{x.category}</td><td>{x.expense_date}</td>
-              <td>
-                <button onClick={() => { setForm({ ...x }); setEditId(x.id); }}>Edit</button>{" "}
-                <button onClick={() => remove(x.id)}>Delete</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <h2>Total by category</h2>
-      <ul>{Object.entries(totals).map(([c, t]) => <li key={c}>{c}: ₹{t.toFixed(2)}</li>)}</ul>
-    </main>
+      <div className="box scroll">
+        {expenses.length === 0 ? (
+          <p>No expenses yet. Add one above.</p>
+        ) : (
+          <table>
+            <tbody>
+              {expenses.map((x) => (
+                <tr key={x.id}>
+                  <td>{x.expense_date}</td>
+                  <td>{x.title}</td>
+                  <td>{x.category}</td>
+                  <td>₹{x.amount}</td>
+                  <td>
+                    <button className="plain" onClick={() => startEdit(x)}>Edit</button>{" "}
+                    <button className="plain" onClick={() => handleDelete(x.id)}>Delete</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
   );
 }
