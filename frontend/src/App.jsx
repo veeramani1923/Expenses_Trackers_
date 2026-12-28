@@ -2,8 +2,15 @@ import { useEffect, useState } from "react";
 import * as api from "./api";
 
 // schemas.py-la irukkura Category values-ku exact-a match pannunga
-const CATEGORIES = ["Food", "Travel", "Bills", "Shopping", "Other"];
+const CATEGORIES = ["Food", "Travel", "Bills", "Other"];
 const EMPTY = { title: "", amount: "", category: CATEGORIES[0], expense_date: "" };
+const LIMIT = 10;
+const COLUMNS = [
+  ["expense_date", "Date"],
+  ["title", "Title"],
+  ["category", "Category"],
+  ["amount", "Amount"],
+];
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -12,6 +19,11 @@ export default function App() {
   const [expenses, setExpenses] = useState([]);
   const [summary, setSummary] = useState({});
   const [filter, setFilter] = useState("");
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("expense_date");
+  const [order, setOrder] = useState("desc");
+  const [page, setPage] = useState(1);
+  const [count, setCount] = useState(0);
   const [form, setForm] = useState(EMPTY);
   const [editId, setEditId] = useState(null);
   const [error, setError] = useState("");
@@ -28,7 +40,16 @@ export default function App() {
   }
 
   async function load() {
-    setExpenses(await api.getExpenses(filter));
+    const data = await api.getExpenses({
+      category: filter, search, sort_by: sortBy, order, page, limit: LIMIT,
+    });
+    // kadaisi page-la ellam delete aana, munnadi page-ku po
+    if (data.items.length === 0 && page > 1) {
+      setPage(page - 1);
+      return;
+    }
+    setExpenses(data.items);
+    setCount(data.total);
     setSummary(await api.getSummary());
   }
 
@@ -38,7 +59,7 @@ export default function App() {
 
   useEffect(() => {
     if (user) run(load);
-  }, [user, filter]);
+  }, [user, filter, search, sortBy, order, page]);
 
   function handleAuth(e) {
     e.preventDefault();
@@ -63,16 +84,26 @@ export default function App() {
   }
 
   function handleDelete(id) {
-  if (!window.confirm("Delete this expense?")) return;
-  run(async () => {
-    await api.deleteExpense(id);
-    if (id === editId) {
-      setEditId(null);
-      setForm(EMPTY);
+    if (!window.confirm("Delete this expense?")) return;
+    run(async () => {
+      await api.deleteExpense(id);
+      if (id === editId) {
+        setEditId(null);
+        setForm(EMPTY);
+      }
+      await load();
+    });
+  }
+
+  function handleSort(column) {
+    if (column === sortBy) {
+      setOrder(order === "asc" ? "desc" : "asc");
+    } else {
+      setSortBy(column);
+      setOrder("asc");
     }
-    await load();
-  });
-}
+    setPage(1);
+  }
 
   function startEdit({ id, title, amount, category, expense_date }) {
     setEditId(id);
@@ -87,6 +118,8 @@ export default function App() {
     setForm(EMPTY);
     setEditId(null);
     setFilter("");
+    setSearch("");
+    setPage(1);
   }
 
   const bind = (state, setState, key) => ({
@@ -96,6 +129,7 @@ export default function App() {
   });
 
   const total = Object.values(summary).reduce((a, b) => a + b, 0);
+  const totalPages = Math.max(1, Math.ceil(count / LIMIT));
 
   if (!user) {
     return (
@@ -148,16 +182,35 @@ export default function App() {
 
       {error && <p className="error">{error}</p>}
 
-      <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-        <option value="">All categories</option>
-        {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-      </select>
+      <div className="row">
+        <input
+          placeholder="Search title"
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+        />
+        <select value={filter} onChange={(e) => { setFilter(e.target.value); setPage(1); }}>
+          <option value="">All categories</option>
+          {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+        </select>
+      </div>
 
       <div className="box scroll">
         {expenses.length === 0 ? (
-          <p>No expenses yet. Add one above.</p>
+          <p>No expenses found.</p>
         ) : (
           <table>
+            <thead>
+              <tr>
+                {COLUMNS.map(([key, label]) => (
+                  <th key={key}>
+                    <button className="plain" onClick={() => handleSort(key)}>
+                      {label} {sortBy === key && (order === "asc" ? "▲" : "▼")}
+                    </button>
+                  </th>
+                ))}
+                <th></th>
+              </tr>
+            </thead>
             <tbody>
               {expenses.map((x) => (
                 <tr key={x.id}>
@@ -174,6 +227,12 @@ export default function App() {
             </tbody>
           </table>
         )}
+      </div>
+
+      <div className="row">
+        <button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+        <span>Page {page} of {totalPages}</span>
+        <button disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
       </div>
     </div>
   );

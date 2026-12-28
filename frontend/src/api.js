@@ -39,8 +39,11 @@ export async function login(email, password) {
 export const logout = () => localStorage.removeItem("token");
 export const getMe = () => request("/auth/me");
 
-export const getExpenses = (category) =>
-  request("/expenses" + (category ? `?category=${encodeURIComponent(category)}` : ""));
+export const getExpenses = (params) => {
+  // empty values-a URL-la anuppa koodadhu
+  const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== ""));
+  return request(`/expenses?${query}`);
+};
 export const getSummary = () => request("/expenses/summary");
 export const addExpense = (expense) => request("/expenses", json("POST", expense));
 export const updateExpense = (id, expense) => request(`/expenses/${id}`, json("PUT", expense));
