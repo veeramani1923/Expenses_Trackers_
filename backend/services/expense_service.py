@@ -18,8 +18,9 @@ def add_expense(db: Session, data: schemas.ExpenseIn, user_id: int):
     return expense_repository.create(db, expense)
 
 
-def list_expenses(db: Session, user_id: int, category: str | None):
-    return expense_repository.list_by_user(db, user_id, category)
+def list_expenses(db: Session, user_id: int, category: str | None, page: int, limit: int):
+    items, total = expense_repository.list_by_user(db, user_id, category, page, limit)
+    return {"items": items, "total": total, "page": page, "limit": limit}
 
 
 def summary(db: Session, user_id: int):

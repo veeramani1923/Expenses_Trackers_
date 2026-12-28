@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 import models
@@ -16,10 +16,13 @@ def add_expense(data: schemas.ExpenseIn, db: Session = Depends(get_db),
     return expense_service.add_expense(db, data, current_user.id)
 
 
-@router.get("/expenses", response_model=list[schemas.ExpenseOut])
-def list_expenses(category: schemas.Category | None = None, db: Session = Depends(get_db),
+@router.get("/expenses", response_model=schemas.ExpensePage)
+def list_expenses(category: schemas.Category | None = None,
+                  page: int = Query(1, ge=1),
+                  limit: int = Query(10, ge=1, le=50),
+                  db: Session = Depends(get_db),
                   current_user: models.User = Depends(get_current_user)):
-    return expense_service.list_expenses(db, current_user.id, category)
+    return expense_service.list_expenses(db, current_user.id, category, page, limit)
 
 
 # Must stay ABOVE /expenses/{expense_id}

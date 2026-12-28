@@ -7,11 +7,14 @@ def get_by_id(db: Session, expense_id: int):
     return db.get(models.Expense, expense_id)
 
 
-def list_by_user(db: Session, user_id: int, category: str | None):
+def list_by_user(db: Session, user_id: int, category: str | None, page: int, limit: int):
     query = db.query(models.Expense).filter(models.Expense.user_id == user_id)
     if category:
         query = query.filter(models.Expense.category == category)
-    return query.order_by(models.Expense.expense_date.desc()).all()
+    total = query.count()
+    items = (query.order_by(models.Expense.expense_date.desc(), models.Expense.id.desc())
+             .offset((page - 1) * limit).limit(limit).all())
+    return items, total
 
 def create(db: Session, expense: models.Expense):
     db.add(expense)

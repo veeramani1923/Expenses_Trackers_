@@ -46,3 +46,9 @@ class UserOut(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str
+
+class ExpensePage(BaseModel):
+    items: list[ExpenseOut]
+    total: int
+    page: int
+    limit: int
