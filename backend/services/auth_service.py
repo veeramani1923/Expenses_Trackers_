@@ -1,6 +1,9 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
+import jwt
 
+from auth import SECRET_KEY, ALGORITHM
+from repositories import token_repository
 import models
 import schemas
 from auth import hash_password, verify_password, create_access_token
@@ -24,5 +27,10 @@ def login(db: Session, email: str, password: str):
     if user is None or not verify_password(password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Wrong email or password")
 
-    token = create_access_token(user.id)
+    token = create_access_token(db, user.id)
     return {"access_token": token, "token_type": "bearer"}
+def logout(db: Session, token: str):
+    payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    token_row = token_repository.get_by_jti(db, payload["jti"])
+    token_repository.revoke(db, token_row)
+    return {"message": "Logged out"}
