@@ -8,14 +8,17 @@ def get_by_id(db: Session, expense_id: int):
 
 
 def list_by_user(db: Session, user_id: int, category: str | None, search: str | None,
-                 page: int, limit: int):
+                 sort_by: str, order: str, page: int, limit: int):
     query = db.query(models.Expense).filter(models.Expense.user_id == user_id)
     if category:
         query = query.filter(models.Expense.category == category)
     if search:
         query = query.filter(models.Expense.title.icontains(search, autoescape=True))
     total = query.count()
-    items = (query.order_by(models.Expense.expense_date.desc(), models.Expense.id.desc())
+
+    column = getattr(models.Expense, sort_by)
+    column = column.asc() if order == "asc" else column.desc()
+    items = (query.order_by(column, models.Expense.id.desc())
              .offset((page - 1) * limit).limit(limit).all())
     return items, total
 

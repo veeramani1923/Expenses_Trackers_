@@ -19,11 +19,14 @@ def add_expense(data: schemas.ExpenseIn, db: Session = Depends(get_db),
 @router.get("/expenses", response_model=schemas.ExpensePage)
 def list_expenses(category: schemas.Category | None = None,
                   search: str | None = None,
+                  sort_by: schemas.SortBy = "expense_date",
+                  order: schemas.Order = "desc",
                   page: int = Query(1, ge=1),
                   limit: int = Query(10, ge=1, le=50),
                   db: Session = Depends(get_db),
                   current_user: models.User = Depends(get_current_user)):
-    return expense_service.list_expenses(db, current_user.id, category, search, page, limit)
+    return expense_service.list_expenses(
+        db, current_user.id, category, search, sort_by, order, page, limit)
 
 
 # Must stay ABOVE /expenses/{expense_id}

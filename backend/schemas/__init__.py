@@ -4,6 +4,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Category = Literal["Food", "Travel", "Bills", "Other"]
 
+SortBy = Literal["title", "amount", "category", "expense_date"]
+Order = Literal["asc", "desc"]
 
 class ExpenseIn(BaseModel):   # what the client sends
     model_config = ConfigDict(str_strip_whitespace=True)
