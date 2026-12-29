@@ -1,6 +1,7 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-
+import csv
+import io
 import models
 import schemas
 from repositories import expense_repository
@@ -50,3 +51,11 @@ def delete_expense(db: Session, expense_id: int, user_id: int):
     expense = find_expense(db, expense_id, user_id)
     expense_repository.delete(db, expense)
     return {"message": "Expense deleted"}
+
+def export_csv(db: Session, user_id: int, month: str):
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["date", "title", "category", "amount"])
+    for e in expense_repository.list_by_month(db, user_id, month):
+        writer.writerow([e.expense_date, e.title, e.category, e.amount])
+    return output.getvalue()

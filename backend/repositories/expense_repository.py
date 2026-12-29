@@ -44,3 +44,11 @@ def summary_by_user(db: Session, user_id: int):
     return (db.query(models.Expense.category, func.sum(models.Expense.amount))
             .filter(models.Expense.user_id == user_id)
             .group_by(models.Expense.category).all())
+
+
+def list_by_month(db: Session, user_id: int, month: str):
+    return (db.query(models.Expense)
+            .filter(models.Expense.user_id == user_id,
+                    func.strftime("%Y-%m", models.Expense.expense_date) == month)
+            .order_by(models.Expense.expense_date)
+            .all())

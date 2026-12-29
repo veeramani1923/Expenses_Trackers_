@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 import models
@@ -34,6 +34,13 @@ def list_expenses(category: schemas.Category | None = None,
 def summary(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     return expense_service.summary(db, current_user.id)
 
+@router.get("/expenses/export")
+def export_expenses(month: str = Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
+                    db: Session = Depends(get_db),
+                    current_user: models.User = Depends(get_current_user)):
+    content = expense_service.export_csv(db, current_user.id, month)
+    return Response(content, media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="expenses-{month}.csv"'})
 
 @router.get("/expenses/{expense_id}", response_model=schemas.ExpenseOut)
 def get_expense(expense_id: int, db: Session = Depends(get_db),
