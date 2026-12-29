@@ -152,7 +152,7 @@ export default function App() {
   return (
     <div className="wrap">
       <div className="head">
-        <h1>Hi, {user.name}</h1>
+        <h1> Expense Tracker</h1>
         <button className="plain" onClick={handleLogout}>Log out</button>
       </div>
 
