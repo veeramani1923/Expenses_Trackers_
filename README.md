@@ -35,11 +35,18 @@ routes → services → repositories → database
 
 ## Task 3 answers
 a) What happens from clicking Save to the row being stored?
+I click Save. React sends the data to the backend.
+The backend checks the data and saves it in the database.
+Then the list shows the new expense.
 
 b) What is CORS and why was it needed?
+The browser blocks a different address by default.
+React is on port 5173 and the backend is on port 8000.
+CORS allows React to talk to the backend.
 
 c) Difference between the Pydantic model and the SQLAlchemy model?
-
+Pydantic checks the data.
+SQLAlchemy makes the database table.
 ## Task 4 answers
 1. Why do we separate routes, services and repositories?
 Each folder has one job. Routes take the request. Services check the rules. Repositories use the database. So the code is easy to change.
