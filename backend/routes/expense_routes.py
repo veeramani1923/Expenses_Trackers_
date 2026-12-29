@@ -10,7 +10,7 @@ from services import expense_service
 router = APIRouter()
 
 
-@router.post("/expenses", response_model=schemas.ExpenseOut, status_code=201)
+@router.post("/expenses", response_model=schemas.ExpenseSaved, status_code=201)
 def add_expense(data: schemas.ExpenseIn, db: Session = Depends(get_db),
                 current_user: models.User = Depends(get_current_user)):
     return expense_service.add_expense(db, data, current_user.id)
@@ -41,7 +41,7 @@ def get_expense(expense_id: int, db: Session = Depends(get_db),
     return expense_service.find_expense(db, expense_id, current_user.id)
 
 
-@router.put("/expenses/{expense_id}", response_model=schemas.ExpenseOut)
+@router.put("/expenses/{expense_id}", response_model=schemas.ExpenseSaved)
 def update_expense(expense_id: int, data: schemas.ExpenseIn, db: Session = Depends(get_db),
                    current_user: models.User = Depends(get_current_user)):
     return expense_service.update_expense(db, expense_id, data, current_user.id)

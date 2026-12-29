@@ -64,3 +64,6 @@ class BudgetIn(BaseModel):   # client anuppurathu
 class BudgetOut(BudgetIn):   # server thiruppi anuppurathu
     model_config = ConfigDict(from_attributes=True)
     id: int
+
+class ExpenseSaved(ExpenseOut):
+    warning: str | None = None

@@ -1,9 +1,10 @@
-import models
-import schemas
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+import models
+import schemas
 from repositories import expense_repository
+from services import budget_service                      
 
 
 def find_expense(db: Session, expense_id: int, user_id: int):
@@ -13,9 +14,17 @@ def find_expense(db: Session, expense_id: int, user_id: int):
     return expense
 
 
+def add_warning(db: Session, expense: models.Expense):   
+    month = expense.expense_date.strftime("%Y-%m")
+    for item in budget_service.budget_status(db, expense.user_id, month):
+        if item["category"] == expense.category and item["status"] == "EXCEEDED":
+            expense.warning = f"Budget exceeded for {expense.category} ({month})"
+    return expense
+
+
 def add_expense(db: Session, data: schemas.ExpenseIn, user_id: int):
     expense = models.Expense(**data.model_dump(), user_id=user_id)
-    return expense_repository.create(db, expense)
+    return add_warning(db, expense_repository.create(db, expense))      
 
 
 def list_expenses(db: Session, user_id: int, category: str | None, search: str | None,
@@ -34,7 +43,7 @@ def update_expense(db: Session, expense_id: int, data: schemas.ExpenseIn, user_i
     expense = find_expense(db, expense_id, user_id)
     for field, value in data.model_dump().items():
         setattr(expense, field, value)
-    return expense_repository.update(db, expense)
+    return add_warning(db, expense_repository.update(db, expense))       
 
 
 def delete_expense(db: Session, expense_id: int, user_id: int):
