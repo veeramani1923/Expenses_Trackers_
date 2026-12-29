@@ -6,7 +6,7 @@ import models
 import schemas
 from repositories import expense_repository
 from services import budget_service                      
-
+from repositories import audit_repository
 
 def find_expense(db: Session, expense_id: int, user_id: int):
     expense = expense_repository.get_by_id(db, expense_id)
@@ -25,8 +25,9 @@ def add_warning(db: Session, expense: models.Expense):
 
 def add_expense(db: Session, data: schemas.ExpenseIn, user_id: int):
     expense = models.Expense(**data.model_dump(), user_id=user_id)
-    return add_warning(db, expense_repository.create(db, expense))      
-
+    expense = expense_repository.create(db, expense)
+    audit_repository.create(db, user_id, "created", "expense", expense.id)
+    return add_warning(db, expense)
 
 def list_expenses(db: Session, user_id: int, category: str | None, search: str | None,
                   sort_by: str, order: str, page: int, limit: int):
@@ -44,12 +45,14 @@ def update_expense(db: Session, expense_id: int, data: schemas.ExpenseIn, user_i
     expense = find_expense(db, expense_id, user_id)
     for field, value in data.model_dump().items():
         setattr(expense, field, value)
-    return add_warning(db, expense_repository.update(db, expense))       
-
+    expense = expense_repository.update(db, expense)
+    audit_repository.create(db, user_id, "updated", "expense", expense_id)
+    return add_warning(db, expense)
 
 def delete_expense(db: Session, expense_id: int, user_id: int):
     expense = find_expense(db, expense_id, user_id)
     expense_repository.delete(db, expense)
+    audit_repository.create(db, user_id, "deleted", "expense", expense_id)
     return {"message": "Expense deleted"}
 
 def export_csv(db: Session, user_id: int, month: str):

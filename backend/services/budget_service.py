@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 import models
 import schemas
 from repositories import budget_repository
+from repositories import audit_repository
 
 
 def find_budget(db: Session, budget_id: int, user_id: int):
@@ -23,14 +24,20 @@ def save_budget(db: Session, budget: models.Budget):
 
 
 def create_budget(db: Session, data: schemas.BudgetIn, user_id: int):
-    return save_budget(db, models.Budget(**data.model_dump(), user_id=user_id))
+    budget = save_budget(db, models.Budget(**data.model_dump(), user_id=user_id))
+    audit_repository.create(db, user_id, "created", "budget", budget.id)
+    return budget
+
 
 
 def update_budget(db: Session, budget_id: int, data: schemas.BudgetIn, user_id: int):
     budget = find_budget(db, budget_id, user_id)
     for field, value in data.model_dump().items():
         setattr(budget, field, value)
-    return save_budget(db, budget)
+    budget = save_budget(db, budget)
+    audit_repository.create(db, user_id, "updated", "budget", budget_id)
+    return budget
+
 
 
 def list_budgets(db: Session, user_id: int, month: str):
@@ -39,6 +46,7 @@ def list_budgets(db: Session, user_id: int, month: str):
 
 def delete_budget(db: Session, budget_id: int, user_id: int):
     budget_repository.delete(db, find_budget(db, budget_id, user_id))
+    audit_repository.create(db, user_id, "deleted", "budget", budget_id)
     return {"message": "Budget deleted"}
 
 

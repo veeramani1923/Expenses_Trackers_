@@ -1,7 +1,7 @@
 from sqlalchemy import (Boolean, CheckConstraint, Column, Date, DateTime, Float,
                         ForeignKey, Integer, String, UniqueConstraint)
 from database import Base
-
+from datetime import datetime
 class User(Base):
     __tablename__ = "users"
 
@@ -42,3 +42,14 @@ class Budget(Base):
     category = Column(String, nullable=False)
     month = Column(String(7), nullable=False)          # YYYY-MM
     limit_amount = Column(Float, nullable=False)
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    action = Column(String(10), nullable=False)        # created / updated / deleted
+    record_type = Column(String(10), nullable=False)   # expense / budget
+    record_id = Column(Integer, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.now)
