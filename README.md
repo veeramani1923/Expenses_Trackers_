@@ -42,9 +42,10 @@ c) Difference between the Pydantic model and the SQLAlchemy model?
 
 ## Task 4 answers
 1. Why do we separate routes, services and repositories?
-
+Each folder has one job. Routes take the request. Services check the rules. Repositories use the database. So the code is easy to change.
 2. Why is pagination done in the database and not in React?
-
+We take only 10 rows, not all rows. So it is fast
 3. How does the server know that a token was logged out?
-
+Each token has an id in the database. Logout marks it as revoked. Then the server does not allow that token.
 4. Which rule was the hardest to implement, and how did you solve it?
+Budget warning was hard for me. The expense must save even if it crosses the limit. So I save first, then check the budget and show a warning.
