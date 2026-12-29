@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import * as api from "./api";
+import Budgets from "./Budgets";
 
 // schemas.py-la irukkura Category values-ku exact-a match pannunga
 const CATEGORIES = ["Food", "Travel", "Bills", "Other"];
@@ -181,7 +182,7 @@ export default function App() {
       </form>
 
       {error && <p className="error">{error}</p>}
-
+      <Budgets refresh={summary} />
       <div className="row">
         <input
           placeholder="Search title"

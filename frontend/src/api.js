@@ -36,7 +36,16 @@ export async function login(email, password) {
   localStorage.setItem("token", data.access_token);
 }
 
-export const logout = () => localStorage.removeItem("token");
+export async function logout() {
+  try {
+    await request("/auth/logout", { method: "POST" });
+  } catch {
+    // server error vandhaalum browser-la logout aaganum
+  } finally {
+    localStorage.removeItem("token");
+  }
+}
+
 export const getMe = () => request("/auth/me");
 
 export const getExpenses = (params) => {
@@ -48,3 +57,20 @@ export const getSummary = () => request("/expenses/summary");
 export const addExpense = (expense) => request("/expenses", json("POST", expense));
 export const updateExpense = (id, expense) => request(`/expenses/${id}`, json("PUT", expense));
 export const deleteExpense = (id) => request(`/expenses/${id}`, { method: "DELETE" });
+
+export const getBudgets = (month) => request(`/budgets?month=${month}`);
+export const getBudgetStatus = (month) => request(`/budgets/status?month=${month}`);
+export const addBudget = (budget) => request("/budgets", json("POST", budget));
+export const updateBudget = (id, budget) => request(`/budgets/${id}`, json("PUT", budget));
+
+export async function exportCsv(month) {
+  const res = await fetch(`${BASE}/expenses/export?month=${month}`, {
+    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+  });
+  if (!res.ok) throw new Error("Export failed");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await res.blob());
+  link.download = `expenses-${month}.csv`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
