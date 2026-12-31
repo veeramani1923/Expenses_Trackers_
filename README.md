@@ -56,3 +56,15 @@ We take only 10 rows, not all rows. So it is fast
 Each token has an id in the database. Logout marks it as revoked. Then the server does not allow that token.
 4. Which rule was the hardest to implement, and how did you solve it?
 Budget warning was hard for me. The expense must save even if it crosses the limit. So I save first, then check the budget and show a warning.
+
+## Redis caching and budget email job
+
+1. Create a free database on Redis Cloud.
+2. In `backend`, copy `.env.example` to `.env` and set `REDIS_URL` and the email settings.
+3. Install: `pip install redis celery aiosmtpd python-dotenv`
+
+Run these from the `backend` folder, each in its own terminal with the venv activated:
+
+- Mail server: `python -m aiosmtpd -n -l localhost:8025`
+- Celery worker (Windows): `celery -A celery_app worker --pool=solo --loglevel=info`
+- API: `python -m uvicorn main:app --reload`
