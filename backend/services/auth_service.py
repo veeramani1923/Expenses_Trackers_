@@ -11,8 +11,16 @@ from repositories import user_repository
 
 
 def register(db: Session, data: schemas.UserCreate):
-    if user_repository.get_by_email(db, data.email):
+    email = data.email.lower()
+    if user_repository.get_by_email(db, email):
         raise HTTPException(status_code=409, detail="Email already exists")
+
+    user = models.User(
+        name=data.name,
+        email=email,
+        hashed_password=hash_password(data.password),
+    )
+    return user_repository.create(db, user)
 
     user = models.User(
         name=data.name,
