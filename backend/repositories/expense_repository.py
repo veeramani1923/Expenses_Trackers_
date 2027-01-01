@@ -24,20 +24,19 @@ def list_by_user(db: Session, user_id: int, category: str | None, search: str | 
 
 def create(db: Session, expense: models.Expense):
     db.add(expense)
-    db.commit()
+    db.flush()  # committed together with the audit log
     db.refresh(expense)
     return expense
 
 
 def update(db: Session, expense: models.Expense):
-    db.commit()
+    db.flush()
     db.refresh(expense)
     return expense
 
-
 def delete(db: Session, expense: models.Expense):
     db.delete(expense)
-    db.commit()
+    db.flush()
 
 
 def summary_by_user(db: Session, user_id: int):

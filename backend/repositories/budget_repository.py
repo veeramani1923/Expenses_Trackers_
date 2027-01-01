@@ -16,14 +16,14 @@ def list_by_month(db: Session, user_id: int, month: str):
 
 def save(db: Session, budget: models.Budget):   # create and update
     db.add(budget)
-    db.commit()
+    db.flush()  # committed together with the audit log
     db.refresh(budget)
     return budget
 
 
 def delete(db: Session, budget: models.Budget):
     db.delete(budget)
-    db.commit()
+    db.flush()
 
 
 def spent_by_category(db: Session, user_id: int, month: str):

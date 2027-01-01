@@ -48,8 +48,8 @@ def add_expense(db: Session, data: schemas.ExpenseIn, user_id: int):
     before = get_exceeded(db, user_id, data.category, month)
     expense = models.Expense(**data.model_dump(), user_id=user_id)
     expense = expense_repository.create(db, expense)
-    cache.clear_status_cache(user_id)
     audit_repository.create(db, user_id, "created", "expense", expense.id)
+    cache.clear_status_cache(user_id)
     after = get_exceeded(db, user_id, data.category, month)
     if before is None and after is not None:
         send_alert(db, user_id, month, after)
@@ -74,8 +74,8 @@ def update_expense(db: Session, expense_id: int, data: schemas.ExpenseIn, user_i
     for field, value in data.model_dump().items():
         setattr(expense, field, value)
     expense = expense_repository.update(db, expense)
-    cache.clear_status_cache(user_id)
     audit_repository.create(db, user_id, "updated", "expense", expense_id)
+    cache.clear_status_cache(user_id)
     after = get_exceeded(db, user_id, data.category, month)
     if before is None and after is not None:
         send_alert(db, user_id, month, after)
@@ -84,8 +84,8 @@ def update_expense(db: Session, expense_id: int, data: schemas.ExpenseIn, user_i
 def delete_expense(db: Session, expense_id: int, user_id: int):
     expense = find_expense(db, expense_id, user_id)
     expense_repository.delete(db, expense)
-    cache.clear_status_cache(user_id)
     audit_repository.create(db, user_id, "deleted", "expense", expense_id)
+    cache.clear_status_cache(user_id)
     return {"message": "Expense deleted"}
 
 def export_csv(db: Session, user_id: int, month: str):
