@@ -30,7 +30,7 @@ export default function Budgets({ refresh }) {
     e.preventDefault();
     run(async () => {
       const body = { category, month, limit_amount: Number(limit) };
-      // already irundha update, illana pudhusu
+        // Update if the budget already exists, otherwise create it
       const old = (await api.getBudgets(month)).find((b) => b.category === category);
       if (old) await api.updateBudget(old.id, body);
       else await api.addBudget(body);

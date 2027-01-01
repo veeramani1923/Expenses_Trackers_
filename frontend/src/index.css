@@ -71,7 +71,7 @@ h1 {
   box-shadow: 0 12px 32px rgba(40, 30, 110, 0.12);
 }
 
-/* total amount irukkura first card mattum gradient */
+/* Gradient only on the first card, which shows the total amount */
 .head + .box {
   background: linear-gradient(120deg, #5b45e0, #0b7785);
   border: 0;

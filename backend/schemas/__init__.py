@@ -62,12 +62,12 @@ class ExpensePage(BaseModel):
     page: int
     limit: int
 
-class BudgetIn(BaseModel):   # client anuppurathu
+class BudgetIn(BaseModel):   # what the client sends
     category: Category
     month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")   # YYYY-MM
     limit_amount: float = Field(gt=0, allow_inf_nan=False)
 
-class BudgetOut(BudgetIn):   # server thiruppi anuppurathu
+class BudgetOut(BudgetIn):   # what the API returns
     model_config = ConfigDict(from_attributes=True)
     id: int
 

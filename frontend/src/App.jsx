@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import * as api from "./api";
 import Budgets from "./Budgets";
 
-// schemas.py-la irukkura Category values-ku exact-a match pannunga
+// Must match the Category values in the backend schemas exactly
 const CATEGORIES = ["Food", "Travel", "Bills", "Other"];
 const EMPTY = { title: "", amount: "", category: CATEGORIES[0], expense_date: "" };
 const LIMIT = 10;
@@ -30,7 +30,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [warning, setWarning] = useState("");
 
-  // error handling ore edathula
+    // Handle errors in one place
   async function run(action) {
     setError("");
     try {
@@ -45,7 +45,7 @@ export default function App() {
     const data = await api.getExpenses({
       category: filter, search, sort_by: sortBy, order, page, limit: LIMIT,
     });
-    // kadaisi page-la ellam delete aana, munnadi page-ku po
+    // If the last page becomes empty after a delete, go to the previous page
     if (data.items.length === 0 && page > 1) {
       setPage(page - 1);
       return;
