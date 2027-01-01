@@ -10,5 +10,4 @@ httpx
 redis
 celery
 aiosmtpd
-python-dotenv
 email-validator
