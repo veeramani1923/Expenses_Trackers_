@@ -1,6 +1,6 @@
 from datetime import date
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 Category = Literal["Food", "Travel", "Bills", "Other"]
 
@@ -34,9 +34,16 @@ class ExpenseOut(BaseModel):  # what the API returns
 
 class UserCreate(BaseModel):
     name: str
-    email: str
+    email: EmailStr
     password: str = Field(min_length=8)
 
+    @field_validator("name")
+    @classmethod
+    def name_not_blank(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("Name cannot be blank")
+        return value
 
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
