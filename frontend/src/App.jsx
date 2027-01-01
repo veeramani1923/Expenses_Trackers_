@@ -28,6 +28,7 @@ export default function App() {
   const [form, setForm] = useState(EMPTY);
   const [editId, setEditId] = useState(null);
   const [error, setError] = useState("");
+  const [warning, setWarning] = useState("");
 
   // error handling ore edathula
   async function run(action) {
@@ -72,20 +73,24 @@ export default function App() {
     });
   }
 
-  function handleSave(e) {
+    function handleSave(e) {
     e.preventDefault();
+    setWarning("");
     run(async () => {
       const body = { ...form, amount: Number(form.amount) };
-      if (editId) await api.updateExpense(editId, body);
-      else await api.addExpense(body);
+      const saved = editId
+        ? await api.updateExpense(editId, body)
+        : await api.addExpense(body);
+      setWarning(saved.warning || "");
       setForm(EMPTY);
       setEditId(null);
       await load();
     });
   }
 
-  function handleDelete(id) {
+    function handleDelete(id) {
     if (!window.confirm("Delete this expense?")) return;
+    setWarning("");
     run(async () => {
       await api.deleteExpense(id);
       if (id === editId) {
@@ -111,9 +116,10 @@ export default function App() {
     setForm({ title, amount, category, expense_date });
   }
 
-  function handleLogout() {
+   function handleLogout() {
     api.logout();
     setUser(null);
+    setWarning("");
     setExpenses([]);
     setSummary({});
     setForm(EMPTY);
@@ -182,6 +188,7 @@ export default function App() {
       </form>
 
       {error && <p className="error">{error}</p>}
+      {warning && <p role="alert" style={{ color: "#d97706", fontWeight: "bold" }}>{warning}</p>}
       <Budgets refresh={summary} />
       <div className="row">
         <input

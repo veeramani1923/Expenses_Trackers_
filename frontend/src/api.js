@@ -13,7 +13,12 @@ async function request(path, options = {}) {
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     if (res.status === 401) localStorage.removeItem("token");
-    const detail = data?.detail;
+    let detail = data?.detail;
+    if (Array.isArray(detail)) {
+      detail = detail
+        .map((e) => `${e.loc.at(-1)}: ${e.msg.replace("Value error, ", "")}`)
+        .join(", ");
+    }
     throw new Error(typeof detail === "string" ? detail : "Request failed");
   }
   return data;
@@ -28,7 +33,7 @@ const json = (method, body) => ({
 export const register = (user) => request("/auth/register", json("POST", user));
 
 export async function login(email, password) {
-  // login form data-va anuppanum, JSON illa
+  // The login endpoint expects form data, not JSON
   const data = await request("/auth/login", {
     method: "POST",
     body: new URLSearchParams({ username: email, password }),
@@ -40,7 +45,7 @@ export async function logout() {
   try {
     await request("/auth/logout", { method: "POST" });
   } catch {
-    // server error vandhaalum browser-la logout aaganum
+    // Log out in the browser even if the server returns an error
   } finally {
     localStorage.removeItem("token");
   }
@@ -49,7 +54,7 @@ export async function logout() {
 export const getMe = () => request("/auth/me");
 
 export const getExpenses = (params) => {
-  // empty values-a URL-la anuppa koodadhu
+  // Do not send empty values in the URL
   const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== ""));
   return request(`/expenses?${query}`);
 };
