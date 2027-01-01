@@ -11,16 +11,31 @@ from main import app
 from services import cache, expense_service
 
 
+class FakeRedis:
+    def __init__(self):
+        self.data = {}
+
+    def get(self, key):
+        return self.data.get(key)
+
+    def set(self, key, value, ex=None):
+        self.data[key] = value
+
+    def scan_iter(self, pattern):
+        return [k for k in self.data if k.startswith(pattern.rstrip("*"))]
+
+    def delete(self, key):
+        self.data.pop(key, None)
+
+
 @pytest.fixture
 def client(monkeypatch):
-    # tests la real Redis use panna koodaadhu
-    monkeypatch.setattr(cache, "get_status_cache", lambda user_id, month: None)
-    monkeypatch.setattr(cache, "set_status_cache", lambda user_id, month, result: None)
-    monkeypatch.setattr(cache, "clear_status_cache", lambda user_id: None)
-    # real email task queue aaga koodaadhu
+    # Use an in-memory fake instead of the real Redis
+    monkeypatch.setattr(cache, "client", FakeRedis())
+    # Do not queue real email tasks
     monkeypatch.setattr(expense_service, "send_budget_email", MagicMock())
 
-    # memory-la mattum irukkura test database
+    # Test database that lives only in memory
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False},
                            poolclass=StaticPool)
     Base.metadata.create_all(bind=engine)
